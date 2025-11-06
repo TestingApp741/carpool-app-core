@@ -1,0 +1,283 @@
+<header>
+  <h1>Carpool App Smoke Test</h1>
+  <p>Quickly verify backend API availability and basic frontend integration.</p>
+</header>
+<main>
+  <section aria-labelledby="auth-section-title" class="test-section">
+    <h2 id="auth-section-title">Authentication</h2>
+    <button id="btn-auth" type="button" aria-live="polite" aria-describedby="auth-status">Test Login API</button>
+    <div id="auth-status" class="status" role="status" aria-atomic="true" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="rides-section-title" class="test-section">
+    <h2 id="rides-section-title">Ride Management</h2>
+    <button id="btn-rides" type="button" aria-live="polite" aria-describedby="rides-status">Fetch Ride List</button>
+    <div id="rides-status" class="status" role="status" aria-atomic="true" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="profile-section-title" class="test-section">
+    <h2 id="profile-section-title">User Profile</h2>
+    <button id="btn-profile" type="button" aria-live="polite" aria-describedby="profile-status">Get User Profile</button>
+    <div id="profile-status" class="status" role="status" aria-atomic="true" aria-live="polite"></div>
+  </section>
+
+  <section aria-live="polite" aria-atomic="true" id="overall-status" class="overall-status" role="status"></section>
+</main>
+
+<style>
+  :root {
+    --color-success: #2e7d32;
+    --color-error: #c62828;
+    --color-warning: #f9a825;
+    --color-info: #1565c0;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: #f5f5f5;
+    color: #212121;
+    line-height: 1.4;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-weight: 700;
+    font-size: 1.8rem;
+    margin-bottom: 0.25rem;
+  }
+  p {
+    font-size: 1rem;
+    color: #555;
+    margin-top: 0;
+  }
+  main {
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+    padding: 1rem 1.5rem 2rem;
+  }
+  .test-section {
+    margin-bottom: 1.5rem;
+  }
+  h2 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: var(--color-info);
+  }
+  button {
+    background-color: var(--color-info);
+    border: none;
+    border-radius: 4px;
+    color: white;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+  }
+  button:focus-visible {
+    outline: 3px solid #90caf9;
+    outline-offset: 2px;
+  }
+  button:hover:not(:disabled) {
+    background-color: #0d47a1;
+  }
+  button:disabled {
+    background-color: #90caf9;
+    cursor: not-allowed;
+  }
+  .status {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    min-height: 1.2em;
+  }
+  .status.success {
+    color: var(--color-success);
+  }
+  .status.error {
+    color: var(--color-error);
+  }
+  .status.warning {
+    color: var(--color-warning);
+  }
+  .overall-status {
+    margin-top: 1rem;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--color-info);
+    text-align: center;
+    min-height: 1.4em;
+  }
+</style>
+
+<script>
+  (() => {
+    'use strict';
+
+    // Backend API base URL (relative)
+    const API_BASE = '/api';
+
+    // Elements
+    const btnAuth = document.getElementById('btn-auth');
+    const authStatus = document.getElementById('auth-status');
+
+    const btnRides = document.getElementById('btn-rides');
+    const ridesStatus = document.getElementById('rides-status');
+
+    const btnProfile = document.getElementById('btn-profile');
+    const profileStatus = document.getElementById('profile-status');
+
+    const overallStatus = document.getElementById('overall-status');
+
+    // Utility: Update status element with message and class
+    function updateStatus(element, message, type = 'info') {
+      element.textContent = message;
+      element.className = 'status ' + (type === 'info' ? '' : type);
+    }
+
+    // Utility: Disable buttons during API calls
+    function setButtonsDisabled(disabled) {
+      btnAuth.disabled = disabled;
+      btnRides.disabled = disabled;
+      btnProfile.disabled = disabled;
+    }
+
+    // API call helpers with error handling
+    async function callApi(endpoint, options = {}) {
+      try {
+        const response = await fetch(API_BASE + endpoint, options);
+        if (!response.ok) {
+          const errorText = await response.text().catch(() => '');
+          throw new Error(`HTTP ${response.status} - ${response.statusText}${errorText ? ': ' + errorText : ''}`);
+        }
+        return await response.json();
+      } catch (error) {
+        throw new Error(error.message || 'Network or server error');
+      }
+    }
+
+    // Smoke test functions
+    async function testAuth() {
+      updateStatus(authStatus, 'Testing login...', 'info');
+      try {
+        // Using a test login endpoint with dummy credentials
+        const payload = { email: 'test@example.com', password: 'test1234' };
+        const data = await callApi('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (data && data.token) {
+          updateStatus(authStatus, 'Login successful. Token received.', 'success');
+          return true;
+        } else {
+          updateStatus(authStatus, 'Login response missing token.', 'warning');
+          return false;
+        }
+      } catch (err) {
+        updateStatus(authStatus, `Login failed: ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    async function testRides() {
+      updateStatus(ridesStatus, 'Fetching rides...', 'info');
+      try {
+        const data = await callApi('/rides');
+        if (Array.isArray(data)) {
+          updateStatus(ridesStatus, `Fetched ${data.length} rides.`, 'success');
+          return true;
+        } else {
+          updateStatus(ridesStatus, 'Unexpected rides response format.', 'warning');
+          return false;
+        }
+      } catch (err) {
+        updateStatus(ridesStatus, `Failed to fetch rides: ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    async function testProfile() {
+      updateStatus(profileStatus, 'Fetching user profile...', 'info');
+      try {
+        const data = await callApi('/user/profile');
+        if (data && data.email) {
+          updateStatus(profileStatus, `Profile loaded for ${data.email}.`, 'success');
+          return true;
+        } else {
+          updateStatus(profileStatus, 'Profile data incomplete.', 'warning');
+          return false;
+        }
+      } catch (err) {
+        updateStatus(profileStatus, `Failed to load profile: ${err.message}`, 'error');
+        return false;
+      }
+    }
+
+    // Run all tests sequentially and update overall status
+    async function runAllTests() {
+      setButtonsDisabled(true);
+      overallStatus.textContent = 'Running all smoke tests...';
+
+      const results = await Promise.allSettled([testAuth(), testRides(), testProfile()]);
+
+      const successCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
+      const failCount = results.length - successCount;
+
+      if (failCount === 0) {
+        overallStatus.textContent = 'All smoke tests passed successfully.';
+        overallStatus.style.color = 'var(--color-success)';
+      } else {
+        overallStatus.textContent = `${failCount} test${failCount > 1 ? 's' : ''} failed. Check details above.`;
+        overallStatus.style.color = 'var(--color-error)';
+      }
+
+      setButtonsDisabled(false);
+    }
+
+    // Attach event listeners
+    btnAuth.addEventListener('click', async () => {
+      setButtonsDisabled(true);
+      overallStatus.textContent = '';
+      await testAuth();
+      setButtonsDisabled(false);
+    });
+
+    btnRides.addEventListener('click', async () => {
+      setButtonsDisabled(true);
+      overallStatus.textContent = '';
+      await testRides();
+      setButtonsDisabled(false);
+    });
+
+    btnProfile.addEventListener('click', async () => {
+      setButtonsDisabled(true);
+      overallStatus.textContent = '';
+      await testProfile();
+      setButtonsDisabled(false);
+    });
+
+    // Keyboard shortcut: Ctrl+Shift+R to run all tests
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'KeyR') {
+        e.preventDefault();
+        if (!btnAuth.disabled) {
+          runAllTests();
+        }
+      }
+    });
+
+    // Initial instructions in overall status
+    overallStatus.textContent = 'Click buttons to test individual APIs or press Ctrl+Shift+R to run all tests.';
+  })();
+</script>
